@@ -1,0 +1,55 @@
+{
+  "model_type": "cnn",
+  "audio_cfg": {
+    "sample_rate": 16000,
+    "segment_seconds": 4.0,
+    "min_last_segment_seconds": 1.0,
+    "trim_top_db": 40.0,
+    "trim_frame_length": 400,
+    "trim_hop_length": 160,
+    "min_duration_seconds": 0.25,
+    "max_segments": null
+  },
+  "spec_cfg": {
+    "representation": "mel",
+    "n_fft": 512,
+    "win_length": 400,
+    "hop_length": 160,
+    "n_mels": 128,
+    "fmin": 0.0,
+    "fmax": null,
+    "top_db": 80.0
+  },
+  "proc_cfg": {
+    "chain": "enhanced",
+    "clahe_clip_limit": 0.01,
+    "clahe_kernel_size": null,
+    "gaussian_sigma": 1.0,
+    "median_size": 3,
+    "glcm_levels": 32
+  },
+  "arch": "cnn",
+  "dev_eer": 0.0030723703740004014,
+  "best_epoch": 15,
+  "train_cfg": {
+    "arch": "cnn",
+    "epochs": 30,
+    "batch_size": 32,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "dropout": 0.3,
+    "patience": 5,
+    "balance": "weights",
+    "time_mask": 40,
+    "freq_mask": 16,
+    "num_masks": 2,
+    "num_workers": 4,
+    "max_train_per_class": null,
+    "max_dev_per_class": null,
+    "seed": 42,
+    "pretrained": false
+  },
+  "trained_on": "data/ASVspoof2019",
+  "n_train_recordings": 25380,
+  "n_dev_recordings": 24844
+}

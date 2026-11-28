@@ -1,0 +1,138 @@
+{
+  "source": "ASVspoof 2019 LA train",
+  "per_class": 500,
+  "representations": [
+    {
+      "representation": "mel",
+      "n_real": 500,
+      "n_fake": 500,
+      "largest_band_differences": [
+        {
+          "frequency_hz": 7809.394617501089,
+          "cohens_d": -0.9270734190940857,
+          "fake_minus_real": -0.04329635947942734
+        },
+        {
+          "frequency_hz": 233.82759933811352,
+          "cohens_d": 0.3917313814163208,
+          "fake_minus_real": 0.0316542387008667
+        },
+        {
+          "frequency_hz": 210.44483940430217,
+          "cohens_d": 0.3892373740673065,
+          "fake_minus_real": 0.03247666358947754
+        },
+        {
+          "frequency_hz": 7623.330536481877,
+          "cohens_d": -0.37848809361457825,
+          "fake_minus_real": -0.017330840229988098
+        },
+        {
+          "frequency_hz": 257.2103592719249,
+          "cohens_d": 0.3738314211368561,
+          "fake_minus_real": 0.030405819416046143
+        }
+      ],
+      "glcm": {
+        "glcm_contrast_time_d1": {
+          "cohens_d": -0.37904106704036633,
+          "mann_whitney_p": 8.491695114368188e-09
+        },
+        "glcm_contrast_freq_d1": {
+          "cohens_d": 0.3297776629395252,
+          "mann_whitney_p": 0.00013357619013705296
+        },
+        "glcm_correlation_time_d1": {
+          "cohens_d": 0.3626034365142518,
+          "mann_whitney_p": 1.7072045070081267e-07
+        },
+        "glcm_correlation_freq_d1": {
+          "cohens_d": -0.24678305603080192,
+          "mann_whitney_p": 0.005438635196954447
+        },
+        "glcm_energy_time_d1": {
+          "cohens_d": -0.12526766795925534,
+          "mann_whitney_p": 0.18374392819992968
+        },
+        "glcm_energy_freq_d1": {
+          "cohens_d": -0.17222563654284767,
+          "mann_whitney_p": 0.016448375297493545
+        },
+        "glcm_homogeneity_time_d1": {
+          "cohens_d": -0.05075994489599493,
+          "mann_whitney_p": 0.33710710464957994
+        },
+        "glcm_homogeneity_freq_d1": {
+          "cohens_d": -0.30451158734244826,
+          "mann_whitney_p": 2.06213168151594e-07
+        }
+      }
+    },
+    {
+      "representation": "linear",
+      "n_real": 500,
+      "n_fake": 500,
+      "largest_band_differences": [
+        {
+          "frequency_hz": 7937.5,
+          "cohens_d": -1.1625289916992188,
+          "fake_minus_real": -0.05804670974612236
+        },
+        {
+          "frequency_hz": 7906.25,
+          "cohens_d": -1.1420775651931763,
+          "fake_minus_real": -0.057607702910900116
+        },
+        {
+          "frequency_hz": 7968.75,
+          "cohens_d": -1.1383165121078491,
+          "fake_minus_real": -0.0569075345993042
+        },
+        {
+          "frequency_hz": 7875.0,
+          "cohens_d": -1.1302435398101807,
+          "fake_minus_real": -0.0564831867814064
+        },
+        {
+          "frequency_hz": 8000.0,
+          "cohens_d": -1.1104168891906738,
+          "fake_minus_real": -0.05038052424788475
+        }
+      ],
+      "glcm": {
+        "glcm_contrast_time_d1": {
+          "cohens_d": -0.3573208459248764,
+          "mann_whitney_p": 1.3063363390706336e-07
+        },
+        "glcm_contrast_freq_d1": {
+          "cohens_d": 0.24869537585346568,
+          "mann_whitney_p": 0.000614912989374218
+        },
+        "glcm_correlation_time_d1": {
+          "cohens_d": 0.3727061727824076,
+          "mann_whitney_p": 4.925456582529556e-07
+        },
+        "glcm_correlation_freq_d1": {
+          "cohens_d": -0.17853255921218117,
+          "mann_whitney_p": 0.01322529410909141
+        },
+        "glcm_energy_time_d1": {
+          "cohens_d": 0.03376416620717253,
+          "mann_whitney_p": 0.33064441223338414
+        },
+        "glcm_energy_freq_d1": {
+          "cohens_d": 0.0008691271565686827,
+          "mann_whitney_p": 0.7562541122627933
+        },
+        "glcm_homogeneity_time_d1": {
+          "cohens_d": 0.07190211462080476,
+          "mann_whitney_p": 0.1513884009981692
+        },
+        "glcm_homogeneity_freq_d1": {
+          "cohens_d": -0.12753095273077716,
+          "mann_whitney_p": 0.04547124657220209
+        }
+      }
+    }
+  ]
+}

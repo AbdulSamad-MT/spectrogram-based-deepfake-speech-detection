@@ -1,0 +1,61 @@
+{
+  "model_type": "svm",
+  "audio_cfg": {
+    "sample_rate": 16000,
+    "segment_seconds": 4.0,
+    "min_last_segment_seconds": 1.0,
+    "trim_top_db": 40.0,
+    "trim_frame_length": 400,
+    "trim_hop_length": 160,
+    "min_duration_seconds": 0.25,
+    "max_segments": null
+  },
+  "spec_cfg": {
+    "representation": "mel",
+    "n_fft": 512,
+    "win_length": 400,
+    "hop_length": 160,
+    "n_mels": 128,
+    "fmin": 0.0,
+    "fmax": null,
+    "top_db": 80.0
+  },
+  "proc_cfg": {
+    "chain": "original",
+    "clahe_clip_limit": 0.01,
+    "clahe_kernel_size": null,
+    "gaussian_sigma": 1.0,
+    "median_size": 3,
+    "glcm_levels": 32
+  },
+  "arch": "svm",
+  "dev_eer": 0.20171110797552444,
+  "params": {
+    "C": 1.0,
+    "gamma": "scale",
+    "kernel": "rbf"
+  },
+  "grid_search": [
+    {
+      "C": 0.1,
+      "gamma": "scale",
+      "dev_eer": 0.2135856992461636,
+      "seconds": 51.72586798667908
+    },
+    {
+      "C": 1.0,
+      "gamma": "scale",
+      "dev_eer": 0.20171110797552444,
+      "seconds": 26.731509923934937
+    },
+    {
+      "C": 10.0,
+      "gamma": "scale",
+      "dev_eer": 0.2040770560107789,
+      "seconds": 16.592344045639038
+    }
+  ],
+  "trained_on": "data/ASVspoof2019",
+  "n_train_recordings": 25380,
+  "n_dev_recordings": 24844
+}
