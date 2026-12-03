@@ -30,6 +30,9 @@ ARTI 403 - Image Processing\enspace$|$\enspace Group Number: 1\enspace$|$\enspac
 
 \maketitle
 
+% Keep the reference numbering of the original report.
+\nocite{todisco2019,wang2020,lavrentyeva2019,frank2021,zuiderveld1994,asvspoofdata,park2019,muller2021,haralick1973,platt1999}
+
 \section{Problem Statement}
 
 The improvements made to synthesis and voice conversion allow for synthesized speech that sounds like actual human speech. This technology is also what powers the voice assistant apps you use at home, as well as the technology behind audiobook narration. In addition to being able to create an artificial version of your own voice for the purposes of impersonation during a telephone conversation, this technology could be used to bypass voice recognition log-in procedures that financial institutions, telecommunications companies, etc., utilize. It can be utilized to place fictitious quotes into the mouths of public figures. Both listeners (and most speaker verification systems) will have difficulty distinguishing between real and artificially created speech based on its audio alone.
@@ -338,38 +341,7 @@ With just one run per model, there is too little statistical power to determine 
 
 We developed a pipeline to recognize fake voices from spectrogram images, along with a working prototype. The best model was a CNN using linear spectrograms and the enhanced chain; it achieved an EER of 19.43\% on the test data, compared to an EER of 30.77\% for the best SVM. Unfortunately image preprocessing does not always help in identifying false voices: it made log-mel results worse and gave a small, uncertain improvement on linear inputs. However, switching to linear spectrograms as opposed to log-mel has provided the largest improvement and most of the remaining error is due to three new types of attacks that were not included in our training set.
 
-\begin{thebibliography}{10}
-
-\bibitem{todisco2019}
-M.~Todisco, X.~Wang, V.~Vestman, M.~Sahidullah, H.~Delgado, A.~Nautsch, J.~Yamagishi, N.~Evans, T.~Kinnunen, and K.~A. Lee, ``ASVspoof 2019: Future horizons in spoofed and fake audio detection,'' in \emph{Proc. Interspeech 2019}, pp. 1008--1012, doi: 10.21437/Interspeech.2019-2249.
-
-\bibitem{wang2020}
-X.~Wang \emph{et al.}, ``ASVspoof 2019: A large-scale public database of synthesized, converted and replayed speech,'' \emph{Computer Speech \& Language}, vol.~64, Art. no. 101114, 2020, doi: 10.1016/j.csl.2020.101114.
-
-\bibitem{lavrentyeva2019}
-G.~Lavrentyeva, S.~Novoselov, A.~Tseren, M.~Volkova, A.~Gorlanov, and A.~Kozlov, ``STC antispoofing systems for the ASVspoof2019 challenge,'' in \emph{Proc. Interspeech 2019}, pp. 1033--1037, doi: 10.21437/Interspeech.2019-1768.
-
-\bibitem{frank2021}
-J.~Frank and L.~Sch\"onherr, ``WaveFake: A data set to facilitate audio deepfake detection,'' in \emph{Proc. NeurIPS Datasets and Benchmarks Track}, 2021. [Online]. Available: \url{https://arxiv.org/abs/2111.02813}
-
-\bibitem{zuiderveld1994}
-K.~Zuiderveld, ``Contrast limited adaptive histogram equalization,'' in \emph{Graphics Gems IV}, P.~S. Heckbert, Ed. Academic Press, 1994, pp. 474--485.
-
-\bibitem{asvspoofdata}
-ASVspoof 2019 database, University of Edinburgh DataShare. [Online]. Available: \url{https://datashare.ed.ac.uk/handle/10283/3336}
-
-\bibitem{park2019}
-D.~S. Park, W.~Chan, Y.~Zhang, C.-C. Chiu, B.~Zoph, E.~D. Cubuk, and Q.~V. Le, ``SpecAugment: A simple data augmentation method for automatic speech recognition,'' in \emph{Proc. Interspeech 2019}. [Online]. Available: \url{https://arxiv.org/abs/1904.08779}
-
-\bibitem{muller2021}
-N.~M. M\"uller, F.~Dieckmann, P.~Czempin, R.~Canals, K.~B\"ottinger, and J.~Williams, ``Speech is silver, silence is golden: What do ASVspoof-trained models really learn?'' in \emph{Proc. ASVspoof 2021 Workshop}. [Online]. Available: \url{https://arxiv.org/abs/2106.12914}
-
-\bibitem{haralick1973}
-R.~M. Haralick, K.~Shanmugam, and I.~Dinstein, ``Textural features for image classification,'' \emph{IEEE Trans. Systems, Man, and Cybernetics}, vol. SMC-3, no.~6, pp. 610--621, 1973.
-
-\bibitem{platt1999}
-J.~C. Platt, ``Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods,'' in \emph{Advances in Large Margin Classifiers}, MIT Press, 1999, pp. 61--74.
-
-\end{thebibliography}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
 
 \end{document}
