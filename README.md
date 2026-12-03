@@ -4,7 +4,7 @@ Course project for ARTI 403 (Image Processing), Group 1.
 
 We turn speech recordings into spectrograms and treat them as images. A small CNN classifies each one as real or AI-generated, and an SVM on hand-crafted features (GLCM texture, frequency-band energy) is the baseline. We also wanted to know whether image processing on the spectrograms (median filter, CLAHE, standardization) helps detection or not.
 
-Dataset: [ASVspoof 2019 Logical Access](https://datashare.ed.ac.uk/handle/10283/3336). The final report is in `docs/report/` (LaTeX source and PDF).
+Dataset: [ASVspoof 2019 Logical Access](https://datashare.ed.ac.uk/handle/10283/3336). The final report is in `docs/` (LaTeX source and PDF).
 
 ## Results
 
@@ -101,15 +101,15 @@ src/                audio processing, spectrograms, image processing, features,
 tests/              pytest suite
 models/             trained models (each with a .json of its settings)
 results/            metrics, scores and figures
-docs/report/        final report (IEEE LaTeX source, figures, PDF)
+docs/               final report (IEEE LaTeX source, figures, PDF)
 ```
 
 ## Report
 
-The report is `docs/report/main.tex` (IEEEtran). Build it with any LaTeX setup, for example:
+The report is `docs/main.tex` (IEEEtran). Build it with any LaTeX setup, for example:
 
 ```
-cd docs/report
+cd docs
 latexmk -pdf main.tex      # or: tectonic main.tex
 ```
 
