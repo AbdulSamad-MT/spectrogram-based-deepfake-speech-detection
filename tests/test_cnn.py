@@ -1,18 +1,17 @@
-"""CNN tests. Skipped when PyTorch is not installed. Synthetic data: technical checks only."""
+"""CNN tests on synthetic data: technical checks only."""
 import numpy as np
 import pytest
+import torch
 
 from src.dataset import load_protocol
 from src.experiment import evaluate
 from src.inference import Detector
 
-torch = pytest.importorskip("torch", reason="PyTorch not installed; CNN tests skipped")
-
 
 @pytest.mark.parametrize("bins", [128, 257])
 def test_cnn_forward_shapes(bins):
-    from src.cnn_model import build_model
-    model = build_model("cnn").eval()
+    from src.cnn_model import SpectrogramCNN
+    model = SpectrogramCNN().eval()
     out = model(torch.zeros(3, 1, bins, 401))
     assert out.shape == (3,)
 

@@ -9,15 +9,11 @@ from math import gcd
 from pathlib import Path
 
 import numpy as np
+import soundfile as sf
 from scipy.io import wavfile
 from scipy.signal import resample_poly
 
 from config import AudioConfig
-
-try:
-    import soundfile as sf
-except (ImportError, OSError):  # OSError: libsndfile missing
-    sf = None
 
 SUPPORTED_EXTENSIONS = {".wav", ".flac", ".mp3", ".ogg", ".m4a", ".aac", ".opus", ".webm"}
 MIN_SAMPLE_RATE = 4000
@@ -39,7 +35,7 @@ def _int_to_float(y: np.ndarray) -> np.ndarray:
 
 def _load_with_ffmpeg(path: Path) -> tuple[np.ndarray, int]:
     if shutil.which("ffmpeg") is None:
-        raise AudioError(f"Cannot decode {path.suffix} files: install the 'soundfile' package or ffmpeg.")
+        raise AudioError(f"Cannot decode {path.suffix} files: install ffmpeg.")
     # Decode at the native rate; resampling is done later with the same filter for every file.
     # Written to a file rather than a pipe, because piped WAV output has no valid length header.
     with tempfile.TemporaryDirectory() as tmp:
@@ -65,11 +61,8 @@ def read_audio(path: str | os.PathLike) -> tuple[np.ndarray, int]:
         raise AudioError(f"{path.name} is empty.")
 
     try:
-        if sf is not None and path.suffix.lower() in {".wav", ".flac", ".ogg"}:
+        if path.suffix.lower() in {".wav", ".flac", ".ogg"}:
             y, sr = sf.read(str(path), dtype="float32", always_2d=False)
-        elif path.suffix.lower() == ".wav":
-            sr, y = wavfile.read(str(path))
-            y = _int_to_float(y)
         else:
             y, sr = _load_with_ffmpeg(path)
     except AudioError:

@@ -9,7 +9,7 @@ from functools import lru_cache
 
 import numpy as np
 
-from config import AudioConfig, SpectrogramConfig
+from config import SpectrogramConfig
 
 
 def hz_to_mel(f):
@@ -84,10 +84,6 @@ def compute_spectrogram(segment: np.ndarray, spec_cfg: SpectrogramConfig, sample
 def compute_spectrograms(segments: np.ndarray, spec_cfg: SpectrogramConfig, sample_rate: int) -> np.ndarray:
     """Spectrogram for each row of `segments`. Returns (n_segments, n_bins, n_frames)."""
     return np.stack([compute_spectrogram(s, spec_cfg, sample_rate) for s in segments])
-
-
-def spectrogram_shape(spec_cfg: SpectrogramConfig, audio_cfg: AudioConfig) -> tuple[int, int]:
-    return spec_cfg.n_bins, 1 + audio_cfg.segment_samples // spec_cfg.hop_length
 
 
 def frequency_axis(spec_cfg: SpectrogramConfig, sample_rate: int) -> np.ndarray:

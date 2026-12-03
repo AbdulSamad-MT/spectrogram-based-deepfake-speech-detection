@@ -1,12 +1,11 @@
-"""CNN classifiers for spectrogram images (PyTorch).
+"""CNN classifier for spectrogram images (PyTorch).
 
 Input: (batch, 1, frequency bins, time frames). Output: one logit per image;
-sigmoid(logit) is P(AI-generated). Both models end in global average pooling,
-so the same code handles 128-bin mel and 257-bin linear spectrograms.
+sigmoid(logit) is P(AI-generated). The model ends in global average pooling,
+so the same network handles 128-bin mel and 257-bin linear spectrograms.
 """
 from __future__ import annotations
 
-import torch
 from torch import nn
 
 
@@ -44,42 +43,6 @@ class SpectrogramCNN(nn.Module):
 
     def forward(self, x):
         return self.classifier(self.pool(self.features(x))).squeeze(1)
-
-
-def resnet18_spectrogram(pretrained: bool = False, dropout: float = 0.3) -> nn.Module:
-    """torchvision ResNet-18 with a single-channel first layer and one output logit.
-
-    With pretrained ImageNet weights, the first-layer filters are averaged over
-    the RGB channels so a grayscale spectrogram can use them directly.
-    """
-    from torchvision.models import ResNet18_Weights, resnet18
-
-    model = resnet18(weights=ResNet18_Weights.IMAGENET1K_V1 if pretrained else None)
-    old = model.conv1
-    model.conv1 = nn.Conv2d(1, old.out_channels, kernel_size=old.kernel_size, stride=old.stride,
-                            padding=old.padding, bias=False)
-    if pretrained:
-        with torch.no_grad():
-            model.conv1.weight.copy_(old.weight.mean(dim=1, keepdim=True))
-    model.fc = nn.Sequential(nn.Dropout(dropout), nn.Linear(model.fc.in_features, 1))
-    return _SqueezeOutput(model)
-
-
-class _SqueezeOutput(nn.Module):
-    def __init__(self, model):
-        super().__init__()
-        self.model = model
-
-    def forward(self, x):
-        return self.model(x).squeeze(1)
-
-
-def build_model(arch: str = "cnn", dropout: float = 0.3, pretrained: bool = False) -> nn.Module:
-    if arch == "cnn":
-        return SpectrogramCNN(dropout=dropout)
-    if arch == "resnet18":
-        return resnet18_spectrogram(pretrained=pretrained, dropout=dropout)
-    raise ValueError(f"Unknown architecture '{arch}' (expected 'cnn' or 'resnet18')")
 
 
 def count_parameters(model: nn.Module) -> int:

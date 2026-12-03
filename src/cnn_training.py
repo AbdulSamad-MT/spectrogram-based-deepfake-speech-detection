@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import torch
 from torch import nn
-from torch.utils.data import DataLoader, Dataset, WeightedRandomSampler
+from torch.utils.data import DataLoader, Dataset
 
 # The default "file_descriptor" strategy keeps one open file per shared tensor, which runs into
 # macOS's low open-file limit after a few epochs with several DataLoader workers.
@@ -22,7 +22,7 @@ torch.multiprocessing.set_sharing_strategy("file_system")
 
 from config import AudioConfig, ProcessingConfig, SpectrogramConfig, TrainConfig
 from src.audio_processing import AudioError
-from src.cnn_model import build_model, count_parameters
+from src.cnn_model import SpectrogramCNN, count_parameters
 from src.dataset import Utterance, class_weights
 from src.evaluation import compute_eer
 from src.image_processing import spec_augment
@@ -145,12 +145,11 @@ def predict_loader(model: nn.Module, loader, device, utts: list[Utterance], loss
     }
 
 
-def save_checkpoint(path, model, arch, audio_cfg, spec_cfg, proc_cfg, train_cfg, extra=None):
+def save_checkpoint(path, model, audio_cfg, spec_cfg, proc_cfg, train_cfg, extra=None):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.save({
         "model_type": "cnn",
-        "arch": arch,
         "state_dict": model.state_dict(),
         "audio_cfg": asdict(audio_cfg),
         "spec_cfg": asdict(spec_cfg),
@@ -161,10 +160,7 @@ def save_checkpoint(path, model, arch, audio_cfg, spec_cfg, proc_cfg, train_cfg,
 
 
 def load_checkpoint(path, device="cpu"):
-    try:
-        return torch.load(path, map_location=device, weights_only=True)
-    except TypeError:  # torch < 1.13 has no weights_only argument
-        return torch.load(path, map_location=device)
+    return torch.load(path, map_location=device, weights_only=True)
 
 
 def train_cnn(train_utts, dev_utts, audio_cfg: AudioConfig, spec_cfg: SpectrogramConfig, proc_cfg: ProcessingConfig,
@@ -172,8 +168,8 @@ def train_cnn(train_utts, dev_utts, audio_cfg: AudioConfig, spec_cfg: Spectrogra
     torch.manual_seed(train_cfg.seed)
     np.random.seed(train_cfg.seed)
     device = pick_device()
-    model = build_model(train_cfg.arch, train_cfg.dropout, train_cfg.pretrained).to(device)
-    log(f"Device: {device}; {train_cfg.arch} with {count_parameters(model):,} trainable parameters")
+    model = SpectrogramCNN(dropout=train_cfg.dropout).to(device)
+    log(f"Device: {device}; CNN with {count_parameters(model):,} trainable parameters")
 
     train_labels = np.array([u.label for u in train_utts])
     weights = class_weights(train_labels)
@@ -181,15 +177,7 @@ def train_cnn(train_utts, dev_utts, audio_cfg: AudioConfig, spec_cfg: Spectrogra
         f"fake {int((train_labels == 1).sum())}); class weights {weights}")
 
     train_ds = SpectrogramDataset(train_utts, audio_cfg, spec_cfg, proc_cfg, True, train_cfg, cache_root)
-    if train_cfg.balance == "sampler":
-        sample_w = np.where(train_labels == 0, weights[0], weights[1])
-        sampler = WeightedRandomSampler(torch.as_tensor(sample_w, dtype=torch.double), len(train_utts),
-                                        replacement=True, generator=torch.Generator().manual_seed(train_cfg.seed))
-        loss_weights = {0: 1.0, 1: 1.0}
-    else:
-        sampler = None
-        loss_weights = weights
-    train_loader = DataLoader(train_ds, batch_size=train_cfg.batch_size, shuffle=sampler is None, sampler=sampler,
+    train_loader = DataLoader(train_ds, batch_size=train_cfg.batch_size, shuffle=True,
                               num_workers=train_cfg.num_workers, collate_fn=collate_train)
     dev_loader = make_eval_loader(dev_utts, audio_cfg, spec_cfg, proc_cfg, train_cfg.batch_size,
                                   train_cfg.num_workers, cache_root)
@@ -197,7 +185,7 @@ def train_cnn(train_utts, dev_utts, audio_cfg: AudioConfig, spec_cfg: Spectrogra
     optimizer = torch.optim.AdamW(model.parameters(), lr=train_cfg.learning_rate, weight_decay=train_cfg.weight_decay)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=2)
     bce = nn.BCEWithLogitsLoss(reduction="none")
-    w_real, w_fake = loss_weights[0], loss_weights[1]
+    w_real, w_fake = weights[0], weights[1]
 
     history, best_eer, best_state, stale = [], float("inf"), None, 0
     for epoch in range(1, train_cfg.epochs + 1):
@@ -219,7 +207,6 @@ def train_cnn(train_utts, dev_utts, audio_cfg: AudioConfig, spec_cfg: Spectrogra
             correct += int(((logits > 0).float() == y).sum())
             seen += len(y)
 
-        # Class-weighted dev loss estimates the balanced loss the training batches optimise in both modes.
         dev = predict_loader(model, dev_loader, device, dev_utts, weights)
         val_eer, _ = compute_eer(dev["recording_labels"], dev["recording_scores"])
         val_acc = float(((dev["recording_scores"] >= 0.5) == dev["recording_labels"]).mean())
@@ -241,7 +228,7 @@ def train_cnn(train_utts, dev_utts, audio_cfg: AudioConfig, spec_cfg: Spectrogra
         if val_eer < best_eer - 1e-6:
             best_eer, stale = val_eer, 0
             best_state = copy.deepcopy(model.state_dict())
-            save_checkpoint(checkpoint_path, model, train_cfg.arch, audio_cfg, spec_cfg, proc_cfg, train_cfg,
+            save_checkpoint(checkpoint_path, model, audio_cfg, spec_cfg, proc_cfg, train_cfg,
                             {"best_epoch": epoch, "dev_eer": val_eer, "history": history})
         else:
             stale += 1
@@ -251,6 +238,6 @@ def train_cnn(train_utts, dev_utts, audio_cfg: AudioConfig, spec_cfg: Spectrogra
 
     model.load_state_dict(best_state)
     best_epoch = min(history, key=lambda h: h["val_eer"])["epoch"]
-    save_checkpoint(checkpoint_path, model, train_cfg.arch, audio_cfg, spec_cfg, proc_cfg, train_cfg,
+    save_checkpoint(checkpoint_path, model, audio_cfg, spec_cfg, proc_cfg, train_cfg,
                     {"best_epoch": best_epoch, "dev_eer": best_eer, "history": history})
     return {"history": history, "best_epoch": best_epoch, "dev_eer": best_eer, "model": model, "device": device}

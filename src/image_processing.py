@@ -2,7 +2,7 @@
 
 All inputs are float images in [0, 1] (see spectrogram.py). Every operation except
 `standardize` returns an image in [0, 1]; `standardize` returns a zero-mean,
-unit-variance image, so it is always the last step of a chain.
+unit-variance image, so it must be the last step of a chain.
 """
 from __future__ import annotations
 
@@ -70,35 +70,22 @@ OPERATIONS = {
     "sobel": lambda img, c: sobel_magnitude(img),
 }
 
-# Named chains used in experiments. "enhanced" is the processed variant of Experiment 2:
+# "enhanced" is the processed variant of Experiment 2:
 # median filtering removes isolated noise pixels, CLAHE evens out local contrast between
 # quiet and loud regions, and standardisation removes the remaining per-recording offset.
 CHAINS: dict[str, list[str]] = {
     "original": [],
-    "standardized": ["standardize"],
-    "histeq": ["histeq"],
-    "clahe": ["clahe"],
-    "gaussian": ["gaussian"],
-    "median": ["median"],
-    "sobel": ["sobel"],
     "enhanced": ["median", "clahe", "standardize"],
 }
 
 
 def chain_steps(chain: str) -> list[str]:
-    if chain in CHAINS:
-        return CHAINS[chain]
-    steps = [s for s in chain.split("+") if s]
-    unknown = [s for s in steps if s not in OPERATIONS]
-    if unknown:
-        raise ValueError(f"Unknown processing step(s) {unknown}. Known chains: {list(CHAINS)}; steps: {list(OPERATIONS)}")
-    if "standardize" in steps[:-1]:
-        raise ValueError("'standardize' must be the last step of a chain.")
-    return steps
+    if chain not in CHAINS:
+        raise ValueError(f"Unknown processing chain '{chain}'. Known chains: {list(CHAINS)}")
+    return CHAINS[chain]
 
 
 def apply_chain(img: np.ndarray, cfg: ProcessingConfig) -> np.ndarray:
-    """Apply a named chain (e.g. "enhanced") or a "+"-joined list of steps (e.g. "median+clahe")."""
     out = img.astype(np.float32)
     for step in chain_steps(cfg.chain):
         out = OPERATIONS[step](out, cfg)

@@ -33,25 +33,14 @@ class ModelInfo:
     model_type: str
     representation: str
     chain: str
-    arch: str = "-"
     dev_eer: float | None = None
     trained_on: str = ""
-    available: bool = True
-    note: str = ""
     meta: dict = field(default_factory=dict)
 
     @property
     def label(self) -> str:
         eer = f", dev EER {self.dev_eer:.2%}" if self.dev_eer is not None else ""
         return f"{self.name} [{self.model_type.upper()}, {self.representation}, {self.chain}{eer}]"
-
-
-def torch_available() -> bool:
-    try:
-        import torch  # noqa: F401
-        return True
-    except ImportError:
-        return False
 
 
 def write_metadata(model_path, model_type, audio_cfg, spec_cfg, proc_cfg, **extra):
@@ -65,7 +54,6 @@ def list_models(models_dir: str | Path = MODELS_DIR) -> list[ModelInfo]:
     models_dir = Path(models_dir)
     if not models_dir.is_dir():
         return []
-    has_torch = torch_available()
     out = []
     for path in sorted(list(models_dir.glob("*.pt")) + list(models_dir.glob("*.joblib"))):
         meta_path = path.with_suffix(".json")
@@ -76,10 +64,8 @@ def list_models(models_dir: str | Path = MODELS_DIR) -> list[ModelInfo]:
         info = ModelInfo(
             path=path, name=path.stem, model_type=mtype,
             representation=meta["spec_cfg"]["representation"], chain=meta["proc_cfg"]["chain"],
-            arch=meta.get("arch", "svm" if mtype == "svm" else "cnn"), dev_eer=meta.get("dev_eer"),
+            dev_eer=meta.get("dev_eer"),
             trained_on=meta.get("trained_on", ""), meta=meta)
-        if mtype == "cnn" and not has_torch:
-            info.available, info.note = False, "PyTorch is not installed"
         out.append(info)
     return out
 
@@ -103,14 +89,12 @@ class Detector:
                        from_dict(SpectrogramConfig, bundle["spec_cfg"]),
                        from_dict(ProcessingConfig, bundle["proc_cfg"]), path.stem)
         if path.suffix == ".pt":
-            if not torch_available():
-                raise ModelUnavailable("PyTorch is not installed, so CNN models cannot be loaded.")
-            from src.cnn_model import build_model
+            from src.cnn_model import SpectrogramCNN
             from src.cnn_training import load_checkpoint, pick_device
             device = pick_device()
             ckpt = load_checkpoint(path, device)
             train_cfg = ckpt.get("train_cfg", {})
-            model = build_model(ckpt.get("arch", "cnn"), train_cfg.get("dropout", 0.3), pretrained=False)
+            model = SpectrogramCNN(dropout=train_cfg.get("dropout", 0.3))
             model.load_state_dict(ckpt["state_dict"])
             model.to(device).eval()
             return cls("cnn", model, from_dict(AudioConfig, ckpt["audio_cfg"]),

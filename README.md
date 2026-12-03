@@ -4,7 +4,7 @@ Course project for ARTI 403 (Image Processing), Group 1.
 
 We turn speech recordings into spectrograms and treat them as images. A small CNN classifies each one as real or AI-generated, and an SVM on hand-crafted features (GLCM texture, frequency-band energy) is the baseline. We also wanted to know whether image processing on the spectrograms (median filter, CLAHE, standardization) helps detection or not.
 
-Dataset: [ASVspoof 2019 Logical Access](https://datashare.ed.ac.uk/handle/10283/3336). The final report is in `docs/`.
+Dataset: [ASVspoof 2019 Logical Access](https://datashare.ed.ac.uk/handle/10283/3336). The final report is in `docs/report/` (LaTeX source and PDF).
 
 ## Results
 
@@ -61,7 +61,7 @@ The simplest way on macOS/Linux:
 bash run.sh
 ```
 
-It sets up `.venv`, installs the requirements, downloads and extracts the dataset if needed, runs the tests, trains and evaluates all six models, and makes the analysis figures. On a Mac you can double-click `run.command` instead. If it gets interrupted, run it again: finished models are kept.
+It sets up `.venv`, installs the requirements, downloads and extracts the dataset if needed, runs the tests, trains and evaluates all six models, and makes the analysis figures. If it gets interrupted, run it again: finished models are kept.
 
 The full run took about five and a half hours on a MacBook Pro using its GPU. The slowest model, the linear CNN with enhanced processing, took just over two hours.
 
@@ -95,14 +95,25 @@ evaluate.py         evaluate saved models
 experiments.py      run all six models and build the comparison tables
 analyze.py          real vs fake spectrogram analysis
 config.py           paths and settings
-run.sh, run.command one-step setup and full run
+run.sh              one-step setup and full run
 src/                audio processing, spectrograms, image processing, features,
                     CNN and SVM models, evaluation, plotting
 tests/              pytest suite
 models/             trained models (each with a .json of its settings)
 results/            metrics, scores and figures
-docs/               final report
+docs/report/        final report (IEEE LaTeX source, figures, PDF)
 ```
+
+## Report
+
+The report is `docs/report/main.tex` (IEEEtran). Build it with any LaTeX setup, for example:
+
+```
+cd docs/report
+latexmk -pdf main.tex      # or: tectonic main.tex
+```
+
+It also compiles as-is on Overleaf.
 
 ## Tests
 

@@ -3,7 +3,6 @@
 Examples:
     python train.py --model svm --representation mel --processing original
     python train.py --model cnn --representation mel --processing enhanced --epochs 30
-    python train.py --model cnn --arch resnet18 --representation mel --processing original
 """
 import argparse
 import sys
@@ -30,7 +29,7 @@ def main(argv=None):
     args = p.parse_args(argv)
 
     audio_cfg, spec_cfg, proc_cfg = configs_from_args(args)
-    name = args.name or run_name(args.model, args.representation, args.processing, args.arch)
+    name = args.name or run_name(args.model, args.representation, args.processing)
     log = setup_logging(args.results_dir / name / "train.log")
     try:
         if args.model == "svm":
@@ -38,10 +37,6 @@ def main(argv=None):
                       args.max_dev_per_class, args.cache_dir, {"C": args.svm_C, "gamma": ["scale"]}, args.n_jobs,
                       args.models_dir, log)
         else:
-            try:
-                import torch  # noqa: F401
-            except ImportError:
-                sys.exit("PyTorch is required for CNN training: pip install torch torchvision")
             train_cnn_model(args.data_root, name, audio_cfg, spec_cfg, proc_cfg, train_config_from_args(args),
                             args.cache_dir, args.models_dir, args.results_dir, log)
     except DatasetError as exc:

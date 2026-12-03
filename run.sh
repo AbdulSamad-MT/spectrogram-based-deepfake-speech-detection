@@ -53,6 +53,6 @@ if os.path.exists(zpath):
 PY
 
 python -m pytest -q
-python experiments.py run --skip-existing --cache-dir cache --num-workers 4 "$@" 2>&1 | tee -a results/experiments_console.log
+python experiments.py run --skip-existing --cache-dir cache --num-workers 4 "$@"
 python analyze.py --per-class 500 --cache-dir cache
 echo "Finished. Results are in results/ and results/analysis/."

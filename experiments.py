@@ -1,7 +1,7 @@
 """Run the three comparisons from the proposal and build the result tables.
 
     python experiments.py run                  # train + evaluate all six standard models
-    python experiments.py run --only svm       # just the SVM baselines (no PyTorch needed)
+    python experiments.py run --only svm       # just the SVM baselines
     python experiments.py run --skip-existing  # resume, reusing models already in models/
     python experiments.py summarize            # rebuild results/summary_eval.{csv,md} and charts
 
@@ -18,7 +18,6 @@ from config import MODELS_DIR, RESULTS_DIR, AudioConfig, ProcessingConfig, Spect
 from src.cli import add_data_args, add_train_args, setup_logging, train_config_from_args
 from src.dataset import DatasetError, load_protocol, subsample
 from src.experiment import STANDARD_RUNS, evaluate, run_name, summarize_results, train_cnn_model, train_svm
-from src.inference import torch_available
 
 
 def main(argv=None):
@@ -45,16 +44,13 @@ def main(argv=None):
 
     log = setup_logging(args.results_dir / "experiments.log")
     runs = [r for r in STANDARD_RUNS if args.only in (None, r[0])]
-    if any(r[0] == "cnn" for r in runs) and not torch_available():
-        log("PyTorch is not installed: CNN runs will be skipped. Install it with: pip install torch torchvision")
-        runs = [r for r in runs if r[0] != "cnn"]
     train_cfg = train_config_from_args(args)
 
     try:
         eval_utts = subsample(load_protocol(args.data_root, "eval"), args.max_eval_per_class)
         tag = f"eval_subset{args.max_eval_per_class}" if args.max_eval_per_class else "eval"
         for model, rep, chain in runs:
-            name = run_name(model, rep, chain, train_cfg.arch)
+            name = run_name(model, rep, chain)
             suffix = ".joblib" if model == "svm" else ".pt"
             path = args.models_dir / f"{name}{suffix}"
             audio_cfg, spec_cfg, proc_cfg = AudioConfig(), SpectrogramConfig(representation=rep), ProcessingConfig(chain)

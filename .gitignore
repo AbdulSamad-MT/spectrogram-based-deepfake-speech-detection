@@ -8,3 +8,10 @@ data/
 cache/
 .DS_Store
 ~$*
+*.aux
+*.log
+!results/*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz

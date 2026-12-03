@@ -1,0 +1,388 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{url}
+\usepackage{cite}
+
+\graphicspath{{figures/}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+\title{Deepfake Voice Detection Using Spectrogram Image Processing and Convolutional Neural Networks}
+
+\author{
+\IEEEauthorblockN{Abdulsamad Mousa Tuhaishi}
+\IEEEauthorblockA{\textit{Student ID: 2240001093}}
+\and
+\IEEEauthorblockN{Mohammed Omar Halawani}
+\IEEEauthorblockA{\textit{Student ID: 2240001174}}
+\and
+\IEEEauthorblockN{Abdulmuhsen Mohammed Qasem}
+\IEEEauthorblockA{\textit{Student ID: 2240007709}}
+\and
+\IEEEauthorblockN{Mohammed Naif Alhadi}
+\IEEEauthorblockA{\textit{Student ID: 2240007563}}
+\and
+\IEEEauthorblockN{Omar Fawzi Hawsawi}
+\IEEEauthorblockA{\textit{Student ID: 2240007072}}
+\and
+\IEEEauthorblockN{Nasser Asaad Alyousef}
+\IEEEauthorblockA{\textit{Student ID: 2240002150}}
+\and
+\IEEEauthorblockA{\textit{College of Computer Science \& Information Technology}\\
+\textit{Imam Abdulrahman Bin Faisal University}\\[4pt]
+ARTI 403 - Image Processing $|$ Final Report $|$ Group Number: 1 $|$ Submission Date: \rule{3cm}{0.4pt}}
+}
+
+\maketitle
+
+\section{Problem Statement}
+
+The improvements made to synthesis and voice conversion allow for synthesized speech that sounds like actual human speech. This technology is also what powers the voice assistant apps you use at home, as well as the technology behind audiobook narration. In addition to being able to create an artificial version of your own voice for the purposes of impersonation during a telephone conversation, this technology could be used to bypass voice recognition log-in procedures that financial institutions, telecommunications companies, etc., utilize. It can be utilized to place fictitious quotes into the mouths of public figures. Both listeners (and most speaker verification systems) will have difficulty distinguishing between real and artificially created speech based on its audio alone.
+
+The reason why detection of synthetic speech is so difficult is because there are multiple synthesis techniques currently available; and each technique produces slightly different types of ``footprints'' or ``traces''. Although these footprints are generally quite small (for example, excessive energy in certain frequency ranges, overly smoothed harmonic structures, artifacts from vocoders which transform models' outputs into waveforms), they may appear as visible patterns within a spectrogram -- a time-frequency representation of an audio file.
+
+Given that once a given audio file has been transformed into a spectrogram, it is then possible to apply image processing enhancements and filters -- and further analyze the textures present within the spectrogram prior to applying a Convolutional Neural Network (CNN) to classify whether the given audio file was real or generated using Artificial Intelligence (AI).
+
+Therefore, we sought to determine if an image-based classification process could effectively differentiate between AI-generated and non-AI-generated recordings; and if the application of image processing techniques would improve upon the ability to detect synthetic versus real speech.
+
+\section{Project Objectives}
+
+\noindent\textbf{1.} Convert speech recordings into spectrogram images after resampling, normalizing and segmenting the audio.
+
+\noindent\textbf{2.} Apply image-processing techniques (contrast normalization, denoising, edge and texture analysis) to enhance the spectrograms and study how real and synthetic speech differ in them.
+
+\noindent\textbf{3.} Develop a CNN classifier that labels a recording as real or AI-generated, and compare it with a traditional machine-learning baseline.
+
+\noindent\textbf{4.} Evaluate the system with standard classification metrics and measure whether the image-processing stage improves detection.
+
+\section{Image Processing Approach}
+
+Fig.~\ref{fig:pipeline} shows the steps a recording goes through. Training, testing and the prototype share one Python code base, and each saved model stores its settings, so new recordings are processed exactly like its training data.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{pipeline.png}
+\caption{From an audio file to a real or AI-generated label.}
+\label{fig:pipeline}
+\end{figure*}
+
+\subsection{Audio Preprocessing}
+
+Every file is converted to mono, resampling to 16~kHz and scaling to ensure that the most extreme value is 0.95. Silence is trimmed from both ends using the rule that if a 25~ms window is more than 40~dB below the maximum amplitude then that 25~ms is counted as silence. The remaining audio is broken down into 4 second segments. If the length of a file is less than 4 seconds then instead of padding it with zeros (which would add artificial silence) the 4 seconds are repeated.
+
+The files that contain no audio, are silent, corrupted or are in an unsupported format will be rejected with an appropriate error message.
+
+\subsection{Spectrogram Generation}
+
+Each segment is processed by a short-time Fourier Transform (STFT) with a window size of 25~ms and a step of 10~ms. Since there are 400 time-frames in 4~s of audio this produces a total of 401 time-frames. In order to produce two types of images we use two different ways to represent these time-frames. One way is to create a log-mel spectrogram. The log-mel spectrogram represents the audio signal in terms of 128 mel-bands. Thus the resulting image will have dimensions of $128\times401$. The other method is to create a linear-frequency spectrogram. When creating a linear-frequency spectrogram all 257 frequency bins are kept resulting in an image of dimension $257\times401$. We chose to include this representation since some synthesis artifacts occur in the higher frequency bins which are ``squished'' together by the mel-scale. Energy is represented in decibels and clipped to 80~dB below the loudest pixel and then scaled to a range of 0--1. Therefore each image produced will be a single-channel, monochrome image with time increasing horizontally and frequency increasing vertically.
+
+\subsection{Image Processing}
+
+Table~\ref{tab:operations} provides a list of operations that were performed on our images. Three of the operations listed were combined and referred to as the ``enhanced input''. They are as follows:
+
+\noindent 1. Median Filter ($3\times3$): A $3\times3$ median filter was applied prior to the CLAHE operation. This was done so that isolated noisy pixels are removed before CLAHE and are not amplified by it. The median filter reduces local variations while preserving global features.
+
+\noindent 2. Contrast Limited Adaptive Histogram Equalization (CLAHE): After applying the median filter, we applied CLAHE. The CLAHE operation enhances contrast within small regions (tiles) but limits over-enhancement which may cause unnatural results.
+
+\noindent 3. Per Image Standardization: Finally, we standardized each image separately. Each image is normalized on its own to zero mean and unit variance, so loud and quiet recordings become comparable.
+
+\begin{table*}[t]
+\caption{Image-processing operations used on the spectrograms.}
+\label{tab:operations}
+\centering
+\begin{tabularx}{\textwidth}{lLL}
+\toprule
+\textbf{Operation} & \textbf{Settings} & \textbf{Why we used it} \\
+\midrule
+Per-image standardization & Subtract the mean, divide by the standard deviation & Puts loud and quiet recordings on the same scale \\
+Histogram equalization & 256 bins & Brings out the quiet background of the image \\
+CLAHE \cite{zuiderveld1994} & Clip limit 0.01, tiles 1/8 of the image & Raises local contrast without boosting noise as much \\
+Gaussian filter & $\sigma = 1$ pixel & Smooths random noise, but also blurs harmonics \\
+Median filter & $3\times3$ & Removes single noisy pixels and keeps edges \\
+Sobel edges & Along time and along frequency & Shows harmonic lines and onsets \\
+GLCM \cite{haralick1973} & 32 gray levels, distances 1 and 2, along time and frequency & Texture: contrast, correlation, energy, homogeneity \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\textit{CNN Classifier:} The CNN in our study is a small model (as listed in Table~\ref{tab:cnn}). The CNN contains four convolution blocks. Each of these convolutional blocks includes a batch normalization operation followed by an activation function (ReLU) and then max-pooling after each of the first three blocks. Finally, we have a Global Average Pooling Layer to allow for this single network to accept either the 128 row Mel spectrogram or the 257 row Linear spectrogram as input. The final output will be the probability that the audio segment was generated using AI.
+
+\begin{table*}[t]
+\caption{CNN layers, with output sizes for a $128\times401$ log-mel image.}
+\label{tab:cnn}
+\centering
+\begin{tabular}{llrr}
+\toprule
+\textbf{Layer} & \textbf{Configuration} & \textbf{Output size} & \textbf{Parameters} \\
+\midrule
+Input & Grayscale spectrogram & $1\times128\times401$ & 0 \\
+Block 1 & Conv $3\times3$, 16 filters, BN, ReLU, max pool $2\times2$ & $16\times64\times200$ & 176 \\
+Block 2 & Conv $3\times3$, 32 filters, BN, ReLU, max pool $2\times2$ & $32\times32\times100$ & 4,672 \\
+Block 3 & Conv $3\times3$, 64 filters, BN, ReLU, max pool $2\times2$ & $64\times16\times50$ & 18,560 \\
+Block 4 & Conv $3\times3$, 128 filters, BN, ReLU & $128\times16\times50$ & 73,984 \\
+Pooling & Global average pooling & 128 & 0 \\
+Classifier & Dropout 0.3, dense 64 + ReLU, dropout 0.3, dense 1 & 1 & 8,321 \\
+\midrule
+Total & & & 105,713 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Approximately ninety percent of all training data are fabricated recordings; therefore, we weighted the loss so that both classes count equally during training. Training was conducted using AdamW with a learning rate of .001 and batch size of 32. In each epoch the network sees one random 4-second segment of each recording, with randomly blanked time and frequency bands, similar to those utilized in SpecAugment \cite{park2019}. Following each epoch, the EER (Equal Error Rate) is calculated for the development set. The learning rate is reduced by half whenever it stops improving. Training will be terminated if there are five epochs where improvements do not occur. The best performing epoch based upon the EER of the development set is saved.
+
+\textit{Baseline SVM:} The baseline is a Support Vector Machine (SVM) with a radial basis function (RBF) kernel. As opposed to viewing the image directly, each spectrogram is described using ninety number-based representations. These representations include sixteen GLCM values, the average energy along with the variance over time across thirty-two frequency bands, and several other global statistics including the spectral centroid and Sobel edge strength. We determined the value of ``C'' on the development set. Additionally, we used Platt Scaling \cite{platt1999} fit on the development set to convert the SVM output to probabilities.
+
+\textit{Prototype:} We developed the prototype of the interface utilizing Streamlit. Users upload a recording and may listen to it, view additional information regarding it as well as display a waveform of the recording. Users may also view a spectrogram of the recording prior to and subsequent to processing. Upon selection of a previously trained model users receive their label (REAL or AI-GENERATED), confidence level, individual class probabilities, and processing duration. Other pages display each image processing operation performed on the original file, various analytical graphics and results obtained.
+
+In addition, we created automated testing for each component (i.e., load audio through the application pages). Testing was done utilizing artificial test signals designed similarly to the actual test data; therefore, testing validated whether or not components of the code operate appropriately but did not evaluate detection accuracy. On our last configuration, sixty-six tests were successful and one was skipped.
+
+\section{Dataset / Image Sources}
+
+\begin{table*}[t]
+\centering
+\begin{tabularx}{\textwidth}{>{\bfseries}p{4.2cm}L}
+\toprule
+Dataset / Image Source & ASVspoof 2019 Logical Access (LA) \cite{todisco2019,wang2020,asvspoofdata}, a public research dataset built from the VCTK English speech corpus. It contains genuine (bona fide) speech and speech produced by 19 different text-to-speech and voice-conversion systems. The training, development and evaluation sets use different speakers, so no speaker appears in both training and testing. \\
+\midrule
+Approx. Number of Images & About 121,000 utterances: training 25,380 (2,580 real, 22,800 fake), development 24,844 (2,548 real, 22,296 fake), evaluation 71,237 (7,355 real, 63,882 fake). Each 4-second segment gives one spectrogram image. \\
+\midrule
+Image Type / Format / Resolution & Audio: FLAC, 16~kHz, 16-bit. Images: grayscale spectrograms, $128\times401$ (log-mel) or $257\times401$ (linear) per 4-second segment. \\
+\midrule
+Dataset Link (if applicable) & ASVspoof 2019: \url{https://datashare.ed.ac.uk/handle/10283/3336} \newline WaveFake: \url{https://zenodo.org/record/5642694} \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+We used the official splits as they are. Only the training set was used for training, and everything we tuned (when to stop, the learning rate, the SVM settings) was decided on the development set. The evaluation set was used once for each final model. Most of its attack systems (A07 to A19) never appear in training, so it tests the detector on new speakers and new attacks.
+
+\section{Related Research}
+
+The four studies most closely related to our project are summarized in the related research table.
+
+\begin{table*}[t]
+\centering
+\textsc{Related research}\\[4pt]
+\begin{tabularx}{\textwidth}{c>{\raggedright\arraybackslash}p{4.6cm}LL}
+\toprule
+\textbf{No.} & \textbf{Research Paper / Citation} & \textbf{Key Technique / Idea} & \textbf{Relevance to Project} \\
+\midrule
+1 & Todisco et al. (2019), ``ASVspoof 2019: Future horizons in spoofed and fake audio detection,'' Interspeech 2019 \cite{todisco2019}. & Describes the ASVspoof 2019 challenge, the EER and t-DCF metrics, and baseline detectors that use hand-crafted features (CQCC and LFCC) with GMM classifiers. & Defines the dataset, evaluation protocol and metrics we use. Its GMM baselines show what a traditional detector achieves, which informed our SVM baseline. \\
+\midrule
+2 & Lavrentyeva et al. (2019), ``STC antispoofing systems for the ASVspoof2019 challenge,'' Interspeech 2019 \cite{lavrentyeva2019}. & A Light CNN with angular-margin softmax, trained on several types of time-frequency features. & Shows that a CNN on time-frequency images of audio can detect spoofed speech, the core idea of our project. \\
+\midrule
+3 & Frank and Sch\"onherr (2021), ``WaveFake: A data set to facilitate audio deepfake detection,'' NeurIPS Datasets and Benchmarks \cite{frank2021}. & About 118,000 generated clips from seven vocoders. Compares spectrograms and per-frequency energy of real and generated audio. & Supports looking for artifacts in spectrogram images. Its detector overfit to the generators it was trained on, which is why we test on unseen attacks. \\
+\midrule
+4 & M\"uller et al. (2021), ``Speech is silver, silence is golden: What do ASVspoof-trained models really learn?'' ASVspoof 2021 Workshop \cite{muller2021}. & Shows that the length of silence in ASVspoof 2019 recordings gives away the label, and that models get worse once silence is trimmed. & The reason we trim silence and pad by repetition. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\section{Results}
+
+All 6 models were trained with all data from the full training set using a MacBook Pro running on Apple Silicon; the CNNs were run using PyTorch on that system's GPU. Each SVM took approximately 3 minutes in total, including feature extraction. The CNN had stopped at anywhere from 17 to 24 epochs due to early stopping. Total times for those epoch runs ranged from 33 minutes up to roughly 2 hours. As linear spectrograms are twice as tall as log-mel spectrograms, they took longer to train.
+
+\begin{table*}[t]
+\caption{The six models and their development-set results.}
+\label{tab:dev}
+\centering
+\begin{tabular}{lllllrr}
+\toprule
+\textbf{Model} & \textbf{Classifier} & \textbf{Spectrogram} & \textbf{Processing} & \textbf{Best epoch} & \textbf{Dev EER (\%)} & \textbf{Training time} \\
+\midrule
+svm\_mel\_original & SVM & Log-mel & None & - & 20.17 & 3 min \\
+svm\_mel\_enhanced & SVM & Log-mel & Enhanced & - & 23.03 & 3 min \\
+cnn\_mel\_original & CNN & Log-mel & None & 12 of 17 & 0.20 & 33 min \\
+cnn\_mel\_enhanced & CNN & Log-mel & Enhanced & 15 of 20 & 0.31 & 59 min \\
+cnn\_linear\_original & CNN & Linear & None & 16 of 21 & 0.04 & 66 min \\
+cnn\_linear\_enhanced & CNN & Linear & Enhanced & 19 of 24 & 0.04 & 127 min \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+We scored every model once on the evaluation (test) set of 71,237 recordings (Table~\ref{tab:eval}). A recording's score is the average over its segments. Accuracy, precision, recall and F1 use a threshold of 0.5, with fake as the positive class.
+
+\begin{table*}[t]
+\caption{Results on the ASVspoof 2019 LA evaluation set, per recording.}
+\label{tab:eval}
+\centering
+\begin{tabular}{lrrrrrrr}
+\toprule
+\textbf{Model} & \textbf{Accuracy (\%)} & \textbf{Balanced acc. (\%)} & \textbf{Precision (\%)} & \textbf{Recall (\%)} & \textbf{F1 (\%)} & \textbf{EER (\%)} & \textbf{AUC} \\
+\midrule
+svm\_mel\_original & 54.41 & 67.50 & 96.52 & 51.00 & 66.73 & 30.77 & 0.753 \\
+svm\_mel\_enhanced & 48.64 & 64.36 & 96.07 & 44.55 & 60.87 & 34.00 & 0.721 \\
+cnn\_mel\_original & 52.93 & 73.73 & 99.99 & 47.52 & 64.42 & 23.92 & 0.841 \\
+cnn\_mel\_enhanced & 54.37 & 74.49 & 99.96 & 49.14 & 65.89 & 26.28 & 0.810 \\
+cnn\_linear\_original & 55.56 & 75.07 & 99.92 & 50.48 & 67.08 & 20.45 & 0.883 \\
+\textbf{cnn\_linear\_enhanced} & \textbf{61.31} & \textbf{78.38} & 99.98 & \textbf{56.87} & \textbf{72.50} & \textbf{19.43} & \textbf{0.887} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The best model was the CNN using linear spectrograms with the enhanced chain, with an EER of 19.43\%. All four CNNs did better than both SVM models. All six models have low accuracy (49\% to 61\%). Confusion matrices (see Fig.~\ref{fig:cm}) show why. At threshold 0.5, the CNN that performed the best identified only 9 out of 7,355 real recordings as fake (false positives). However, the same CNN identified 27,550 out of 63,882 fakes (43\%) as real (false negatives). Those false negatives were primarily from attack systems that had never been seen before. These new attacks were given a very small probability of being fake by the network; specifically, the EER threshold for all of the CNNs was less than 0.001. The models do a good job in terms of ranking recordings (the AUC ranges from 0.81 to 0.89 as seen in Fig.~\ref{fig:roc}); however, the probabilities are not calibrated to be used with new types of attacks. Therefore, 0.5 is too high a threshold for these models. Instead we compare models based on their EER. Results by segment were within 0.3 points of results by recording because most recordings are shorter than four seconds and give one segment (76,390 segments from 71,237 test recordings).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=5.6in]{confusion_matrices.png}
+\caption{Confusion matrices on the evaluation set at threshold 0.5: best CNN (left) and SVM on original log-mel input (right).}
+\label{fig:cm}
+\end{figure*}
+
+In Table~\ref{tab:comparisons}, a negative change means the second model made fewer errors.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{roc_all.png}
+\caption{ROC curves of all six models on the evaluation set.}
+\label{fig:roc}
+\end{figure}
+
+\begin{table*}[t]
+\caption{The three comparisons, by evaluation EER.}
+\label{tab:comparisons}
+\centering
+\begin{tabular}{lllrrr}
+\toprule
+\textbf{Comparison} & \textbf{First model} & \textbf{Second model} & \textbf{EER first (\%)} & \textbf{EER second (\%)} & \textbf{Change (points)} \\
+\midrule
+CNN vs SVM & svm\_mel\_original & cnn\_mel\_original & 30.77 & 23.92 & $-6.85$ \\
+CNN vs SVM & svm\_mel\_enhanced & cnn\_mel\_enhanced & 34.00 & 26.28 & $-7.72$ \\
+Image processing & cnn\_mel\_original & cnn\_mel\_enhanced & 23.92 & 26.28 & $+2.37$ \\
+Image processing & svm\_mel\_original & svm\_mel\_enhanced & 30.77 & 34.00 & $+3.23$ \\
+Image processing & cnn\_linear\_original & cnn\_linear\_enhanced & 20.45 & 19.43 & $-1.02$ \\
+Mel vs linear & cnn\_mel\_original & cnn\_linear\_original & 23.92 & 20.45 & $-3.47$ \\
+Mel vs linear & cnn\_mel\_enhanced & cnn\_linear\_enhanced & 26.28 & 19.43 & $-6.86$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The CNN's EER was roughly 7 points lower than the SVM's in both pairs. However, as shown in Fig.~\ref{fig:attacks}, the two classifier models have distinctly different error patterns. For example, the SVM has its error pattern dispersed across nearly all of the attacks and at rates ranging from 16\% to 50\%. On the other hand, the CNN had an error rate under 2\% for 6 of the attacks (A07, A08, A09, A14, A16 and A19) when using log-mel input; however, it performed poorly relative to the SVM on attacks A10, A12 and A13.
+
+Processing of images using the enhanced image-processing chain did not improve performance on log-mel input. In fact, the use of this chain increased the EER values of both the CNN and the SVM by 2.37 and 3.23 points respectively. Processing did however improve performance slightly on linear input, lowering the EER value of the CNN by 1.02 points and providing us with our best performing model. Each model was trained once using a single random seed. Therefore, differences of 1--2 points may be due solely to random variations during training and we cannot claim that the processing improves performance. The processing also altered the difficulty associated with each of the attacks. On linear input A11 decreased from 5.58\% to 1.24\% and A17 decreased from 23.97\% to 19.19\%; whereas, A10 and A12 became harder. On log-mel input, A15 increased from 31.95\% to 43.63\%.
+
+A16 and A19 used the same attack algorithms as training attacks A04 and A06 \cite{wang2020}. The CNNs detected both almost perfectly (EER 0.1\% to 0.6\%). The worst performing attacks for all models were A10, A12 and A13. The best CNN still had an EER of 37\% on A10 and 47\% to 51\% on A12 and A13. This is the majority of the difference between the development EER (less than 0.4\% for each CNN) and the evaluation EER.
+
+A steady decline in the best model's training loss can be seen throughout its training (see Fig.~\ref{fig:history}); its development loss and accuracy jumped at epochs 2 and 4 and then leveled off. The minimum development EER (0.04\%) occurred at epoch 19, and training ended at epoch 24.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{per_attack_eer.png}
+\caption{EER (\%) of each model on each attack system in the evaluation set.}
+\label{fig:attacks}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{training_history.png}
+\caption{Training and development (validation) loss, accuracy and EER of cnn\_linear\_enhanced.}
+\label{fig:history}
+\end{figure*}
+
+Fig.~\ref{fig:processing} applies each image-processing operation to one real training recording. Histogram equalization and CLAHE bring out the quiet high-frequency detail, and CLAHE adds less background noise while doing it. The Gaussian filter blurs the harmonic lines; the median filter keeps them. The Sobel image outlines the harmonics and the start and end of each sound.
+
+To show the distinction between the two classes, we compared the first segment of 500 real and 500 fake training recordings. Their average spectrograms were similar to each other; and while there were some minor distinctions, the distinctions were much smaller relative to the variations in actual recordings (see Fig.~\ref{fig:bands}). The major distinction appears to occur at the high end of the frequency range. That is, above approximately 7.5~kHz fake speech had less energy than real speech. The effect size was approximately $-1.1$ in terms of Cohen's $d$ at approximately 7.9--8~kHz on the linear spectrogram. Although this region corresponds to just one or two mel bands on the log-mel spectrogram, it could potentially explain why the linear input performed better than the log-mel input. Also, fake speech appeared to have somewhat greater energy within the range of 200 to 260~Hz ($d \approx 0.4$). Additionally, the difference map (see Fig.~\ref{fig:difference}), indicates that fakes appear to have generally more energy during the first half-second after removing silence. This could indicate that real recordings tend to begin softer.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{processing_mel_real.png}
+\caption{The image-processing operations applied to the log-mel spectrogram of one real training recording.}
+\label{fig:processing}
+\end{figure}
+
+The GLCM texture features differed only slightly between the classes ($|d| < 0.4$). However, fake spectrograms displayed less contrast along the temporal axis, and higher correlation between frames; therefore fake spectrograms changed from frame to frame more smoothly. Such minor texture differences would likely not be sufficient to segregate the classes, which is consistent with SVM's weak performance.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{band_profile_linear.png}
+\caption{Mean intensity of each frequency row of the linear spectrogram, 500 real and 500 fake training recordings (shaded: one standard deviation).}
+\label{fig:bands}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{difference_linear.png}
+\caption{Average fake spectrogram minus average real spectrogram (linear). Red: more energy in fake speech; blue: less.}
+\label{fig:difference}
+\end{figure}
+
+\section{Evaluation Method}
+
+Each model gives a probability of being fake for every 4-second segment.
+
+Therefore, we combine these individual scores for each recording, so longer recordings do not count multiple times, and provide the second view of results for each segment.
+
+Accuracy, precision (how often a recording identified as fake really is fake) \& recall (the total number of fake recordings identified) along with F1-scores and the confusion matrix will be provided. Since almost 90\% of the recorded files are fake, if a model predicts all recordings to be fake, then an accuracy of about 90\% would result.
+
+Therefore, we will also use balanced accuracy and the equal error rate (EER). The EER is the standard performance measure in ASVspoof.
+
+In order to find the EER, move the decision threshold until the percentage of fake recordings passing through as real equals the percentage of real recordings incorrectly identified as fake.
+
+Because the EER does not rely upon selecting a particular decision threshold, this method of comparison is viewed as fairer.
+
+We will include the threshold value at which the EER was calculated and an EER for each attack system separately.
+
+Our code also has capabilities to assess the models using WaveFake \cite{frank2021} with LJSpeech as our reference voice; however, due to time constraints, we were unable to perform those tests.
+
+\section{Discussion}
+
+In the end, the CNN performed clearly better than the SVM classifier: the CNN learned its own features from the spectrogram, whereas the SVM relied solely upon hand-designed texture and band features.
+
+Although our experiment did address the issue of whether enhancing images could improve detection, the findings were somewhat ambiguous. In experiments using log-mel spectrograms, both classifiers performed worse when the enhanced chain was applied. However, in experiments conducted using linear spectrograms, the enhanced chain gave an improvement small enough to be chance. One reason why CLAHE and standardization may have reduced classifier performance is that they alter the actual energy levels present in each pixel of the image. We found that one of the largest differences between the two types of recordings is a difference in level; specifically, the amount of energy in the frequency range greater than 7.5~kHz is smaller for fake recordings than for genuine ones (as shown in Fig.~\ref{fig:bands}).
+
+It appears that which type of spectrogram was used had a much larger impact on classification performance than what type of preprocessing operation was performed.
+
+One major weakness of this study is that generalization was poor. All four CNNs produced EER values under 0.4\% on the development data, however each CNN produced EER values ranging from 19\% to 26\% on the test data. The development data uses the same six attacks as training (A01 to A06), while the test data uses A07 to A19, of which only A16 and A19 share algorithms with training attacks. Specifically, Fig.~\ref{fig:attacks} shows that most of the drop in EER came from a few specific types of attack. Therefore, it appears that each network learned to identify the six training attacks, and these skills generalized well to other similar types of attacks, but poorly to other dissimilar types of attacks. WaveFake \cite{frank2021} also reported significant overfitting to known generator types.
+
+Our EERs are also not directly comparable to those obtained in previous studies \cite{todisco2019,lavrentyeva2019}. In particular, we trimmed the silence at the start and end of every recording, for both training and testing. M\"uller et al. \cite{muller2021} demonstrated that such elimination degrades performance measured by ASVspoof-trained models.
+
+We expect that if we were to use phone call recordings instead of clean, read English speech from a single corpus (the source material used in ASVspoof), then we would find even more difficult conditions for this task. Under such conditions, the model can be almost certain of its answer and still be wrong. Thus we should be careful when interpreting how confident our application is about any given decision.
+
+With just one run per model, there is too little statistical power to determine if any small differences between models exist. Each neural network sees only four seconds of recording at a time and the recording score is a simple average of its segment predictions.
+
+\section{Conclusion}
+
+We developed a pipeline to recognize fake voices from spectrogram images, along with a working prototype. The best model was a CNN using linear spectrograms and the enhanced chain; it achieved an EER of 19.43\% on the test data, compared to an EER of 30.77\% for the best SVM. Unfortunately image preprocessing does not always help in identifying false voices: it made log-mel results worse and gave a small, uncertain improvement on linear inputs. However, switching to linear spectrograms as opposed to log-mel has provided the largest improvement and most of the remaining error is due to three new types of attacks that were not included in our training set.
+
+\begin{thebibliography}{10}
+
+\bibitem{todisco2019}
+M.~Todisco, X.~Wang, V.~Vestman, M.~Sahidullah, H.~Delgado, A.~Nautsch, J.~Yamagishi, N.~Evans, T.~Kinnunen, and K.~A. Lee, ``ASVspoof 2019: Future horizons in spoofed and fake audio detection,'' in \emph{Proc. Interspeech 2019}, pp. 1008--1012, doi: 10.21437/Interspeech.2019-2249.
+
+\bibitem{wang2020}
+X.~Wang \emph{et al.}, ``ASVspoof 2019: A large-scale public database of synthesized, converted and replayed speech,'' \emph{Computer Speech \& Language}, vol.~64, Art. no. 101114, 2020, doi: 10.1016/j.csl.2020.101114.
+
+\bibitem{lavrentyeva2019}
+G.~Lavrentyeva, S.~Novoselov, A.~Tseren, M.~Volkova, A.~Gorlanov, and A.~Kozlov, ``STC antispoofing systems for the ASVspoof2019 challenge,'' in \emph{Proc. Interspeech 2019}, pp. 1033--1037, doi: 10.21437/Interspeech.2019-1768.
+
+\bibitem{frank2021}
+J.~Frank and L.~Sch\"onherr, ``WaveFake: A data set to facilitate audio deepfake detection,'' in \emph{Proc. NeurIPS Datasets and Benchmarks Track}, 2021. [Online]. Available: \url{https://arxiv.org/abs/2111.02813}
+
+\bibitem{zuiderveld1994}
+K.~Zuiderveld, ``Contrast limited adaptive histogram equalization,'' in \emph{Graphics Gems IV}, P.~S. Heckbert, Ed. Academic Press, 1994, pp. 474--485.
+
+\bibitem{asvspoofdata}
+ASVspoof 2019 database, University of Edinburgh DataShare. [Online]. Available: \url{https://datashare.ed.ac.uk/handle/10283/3336}
+
+\bibitem{park2019}
+D.~S. Park, W.~Chan, Y.~Zhang, C.-C. Chiu, B.~Zoph, E.~D. Cubuk, and Q.~V. Le, ``SpecAugment: A simple data augmentation method for automatic speech recognition,'' in \emph{Proc. Interspeech 2019}. [Online]. Available: \url{https://arxiv.org/abs/1904.08779}
+
+\bibitem{muller2021}
+N.~M. M\"uller, F.~Dieckmann, P.~Czempin, R.~Canals, K.~B\"ottinger, and J.~Williams, ``Speech is silver, silence is golden: What do ASVspoof-trained models really learn?'' in \emph{Proc. ASVspoof 2021 Workshop}. [Online]. Available: \url{https://arxiv.org/abs/2106.12914}
+
+\bibitem{haralick1973}
+R.~M. Haralick, K.~Shanmugam, and I.~Dinstein, ``Textural features for image classification,'' \emph{IEEE Trans. Systems, Man, and Cybernetics}, vol. SMC-3, no.~6, pp. 610--621, 1973.
+
+\bibitem{platt1999}
+J.~C. Platt, ``Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods,'' in \emph{Advances in Large Margin Classifiers}, MIT Press, 1999, pp. 61--74.
+
+\end{thebibliography}
+
+\end{document}

@@ -29,7 +29,7 @@ def test_svm_save_load_and_predict(trained_svm, synthetic_root):
 def test_list_models(trained_svm):
     models = list_models(trained_svm.parent)
     assert [m.name for m in models] == ["svm_mel_original"]
-    assert models[0].available and models[0].representation == "mel"
+    assert models[0].model_type == "svm" and models[0].representation == "mel"
 
 
 def test_evaluate_writes_results(trained_svm, synthetic_root, tmp_path):

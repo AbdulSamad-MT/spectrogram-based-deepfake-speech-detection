@@ -7,6 +7,5 @@ pandas>=2.0
 joblib>=1.3
 soundfile>=0.12
 torch>=2.1
-torchvision>=0.16
 streamlit>=1.40
 pytest>=7.0

@@ -10,7 +10,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 
-from config import (MODELS_DIR, RESULTS_DIR, TrainConfig)
+from config import MODELS_DIR, RESULTS_DIR, TrainConfig
 from src import plots
 from src.dataset import load_protocol, speaker_overlap, subsample, summarize
 from src.evaluation import aggregate_by_recording, classification_metrics, per_attack_eer, roc_points
@@ -37,9 +37,8 @@ STANDARD_RUNS = [
 ]
 
 
-def run_name(model: str, representation: str, chain: str, arch: str = "cnn") -> str:
-    prefix = arch if model == "cnn" and arch != "cnn" else model
-    return f"{prefix}_{representation}_{chain}"
+def run_name(model: str, representation: str, chain: str) -> str:
+    return f"{model}_{representation}_{chain}"
 
 
 def load_splits(data_root, max_train_per_class=None, max_dev_per_class=None, seed=42, log=print):
@@ -71,7 +70,7 @@ def train_svm(data_root, name, audio_cfg, spec_cfg, proc_cfg, max_train_per_clas
     path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump({"model": svm, "audio_cfg": asdict(audio_cfg), "spec_cfg": asdict(spec_cfg),
                  "proc_cfg": asdict(proc_cfg)}, path)
-    write_metadata(path, "svm", audio_cfg, spec_cfg, proc_cfg, arch="svm", dev_eer=best["dev_eer"],
+    write_metadata(path, "svm", audio_cfg, spec_cfg, proc_cfg, dev_eer=best["dev_eer"],
                    params=svm.params, grid_search=svm.search_results, trained_on=str(data_root),
                    n_train_recordings=len(train), n_dev_recordings=len(dev))
     log(f"Saved {path} (best C={svm.params['C']}, gamma={svm.params['gamma']}, dev EER {best['dev_eer']:.2%})")
@@ -86,7 +85,7 @@ def train_cnn_model(data_root, name, audio_cfg, spec_cfg, proc_cfg, train_cfg: T
                              train_cfg.seed, log)
     path = Path(models_dir) / f"{name}.pt"
     out = train_cnn(train, dev, audio_cfg, spec_cfg, proc_cfg, train_cfg, path, cache_root, log)
-    write_metadata(path, "cnn", audio_cfg, spec_cfg, proc_cfg, arch=train_cfg.arch, dev_eer=out["dev_eer"],
+    write_metadata(path, "cnn", audio_cfg, spec_cfg, proc_cfg, dev_eer=out["dev_eer"],
                    best_epoch=out["best_epoch"], train_cfg=asdict(train_cfg), trained_on=str(data_root),
                    n_train_recordings=len(train), n_dev_recordings=len(dev))
     save_history(out["history"], Path(results_dir) / name)
@@ -141,7 +140,6 @@ def evaluate(model_path, utts, tag: str, results_dir=RESULTS_DIR, cache_root=Non
     metrics = {
         "model": model_path.stem,
         "model_type": meta["model_type"],
-        "arch": meta.get("arch"),
         "representation": meta["spec_cfg"]["representation"],
         "processing": meta["proc_cfg"]["chain"],
         "split": tag,
@@ -170,7 +168,7 @@ def evaluate(model_path, utts, tag: str, results_dir=RESULTS_DIR, cache_root=Non
 def _row(m: dict) -> dict:
     r, s = m["recording_level"], m["segment_level"]
     return {
-        "name": m["model"], "model": m["model_type"], "arch": m.get("arch"), "representation": m["representation"],
+        "name": m["model"], "model": m["model_type"], "representation": m["representation"],
         "processing": m["processing"], "split": m["split"], "n_recordings": r["n"],
         "accuracy": r["accuracy"], "balanced_accuracy": r["balanced_accuracy"], "precision": r["precision"],
         "recall": r["recall"], "f1": r["f1"], "eer": r["eer"], "eer_threshold": r["eer_threshold"],

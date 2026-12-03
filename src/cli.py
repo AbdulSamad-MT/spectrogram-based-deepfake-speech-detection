@@ -19,23 +19,18 @@ def add_data_args(p: argparse.ArgumentParser):
 
 def add_representation_args(p: argparse.ArgumentParser):
     p.add_argument("--representation", choices=["mel", "linear"], default="mel")
-    p.add_argument("--processing", default="original",
-                   help=f"Image-processing chain: one of {list(CHAINS)} or steps joined by '+', e.g. median+clahe")
+    p.add_argument("--processing", choices=list(CHAINS), default="original")
 
 
 def add_train_args(p: argparse.ArgumentParser):
     d = TrainConfig()
-    p.add_argument("--arch", choices=["cnn", "resnet18"], default=d.arch)
     p.add_argument("--epochs", type=int, default=d.epochs)
     p.add_argument("--batch-size", type=int, default=d.batch_size)
     p.add_argument("--lr", type=float, default=d.learning_rate)
     p.add_argument("--weight-decay", type=float, default=d.weight_decay)
     p.add_argument("--dropout", type=float, default=d.dropout)
     p.add_argument("--patience", type=int, default=d.patience)
-    p.add_argument("--balance", choices=["weights", "sampler"], default=d.balance,
-                   help="Class-imbalance handling: weighted loss or balanced sampling")
     p.add_argument("--num-workers", type=int, default=d.num_workers)
-    p.add_argument("--pretrained", action="store_true", help="ImageNet weights for ResNet-18 (downloads once)")
     p.add_argument("--max-train-per-class", type=int, default=None,
                    help="Random per-class subset of the training set, for quicker runs")
     p.add_argument("--max-dev-per-class", type=int, default=None,
@@ -48,10 +43,9 @@ def configs_from_args(args) -> tuple[AudioConfig, SpectrogramConfig, ProcessingC
 
 
 def train_config_from_args(args) -> TrainConfig:
-    return TrainConfig(arch=args.arch, epochs=args.epochs, batch_size=args.batch_size, learning_rate=args.lr,
+    return TrainConfig(epochs=args.epochs, batch_size=args.batch_size, learning_rate=args.lr,
                        weight_decay=args.weight_decay, dropout=args.dropout, patience=args.patience,
-                       balance=args.balance, num_workers=args.num_workers, pretrained=args.pretrained,
-                       max_train_per_class=args.max_train_per_class, max_dev_per_class=args.max_dev_per_class,
+                       num_workers=args.num_workers, max_train_per_class=args.max_train_per_class, max_dev_per_class=args.max_dev_per_class,
                        seed=args.seed)
 
 

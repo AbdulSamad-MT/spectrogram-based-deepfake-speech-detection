@@ -5,7 +5,7 @@ from config import AudioConfig, ProcessingConfig, SpectrogramConfig
 from src.image_processing import (CHAINS, apply_chain, chain_steps, clahe, demo_variants, gaussian_filter,
                                   histogram_equalization, median_filter, sobel_components, sobel_magnitude,
                                   spec_augment, standardize)
-from src.spectrogram import (compute_spectrogram, frequency_axis, mel_filterbank, spectrogram_shape, stft_power)
+from src.spectrogram import compute_spectrogram, frequency_axis, mel_filterbank, stft_power
 
 SR = 16000
 
@@ -19,7 +19,7 @@ def tone(freq, seconds=4.0):
 def test_spectrogram_shape_and_range(rep, bins):
     cfg = SpectrogramConfig(representation=rep)
     img = compute_spectrogram(tone(1000), cfg, SR)
-    assert img.shape == (bins, 401) == spectrogram_shape(cfg, AudioConfig())
+    assert img.shape == (bins, 401) == (cfg.n_bins, 1 + AudioConfig().segment_samples // cfg.hop_length)
     assert img.dtype == np.float32 and img.min() >= 0 and img.max() == pytest.approx(1.0)
 
 
@@ -106,11 +106,9 @@ def test_chains(image):
     np.testing.assert_array_equal(apply_chain(image, ProcessingConfig("original")), image)
     enhanced = apply_chain(image, ProcessingConfig("enhanced"))
     assert abs(enhanced.mean()) < 1e-4
-    assert chain_steps("median+clahe") == ["median", "clahe"]
+    assert chain_steps("enhanced") == ["median", "clahe", "standardize"]
     with pytest.raises(ValueError):
-        chain_steps("median+blur")
-    with pytest.raises(ValueError):
-        chain_steps("standardize+median")
+        chain_steps("median+clahe")
 
 
 def test_demo_variants_lists_every_operation(image):

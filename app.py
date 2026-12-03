@@ -133,18 +133,14 @@ def page_detection():
     show_fig(plots.waveform_figure(raw, sr, "Uploaded waveform (before preprocessing)"))
 
     models = list_models(MODELS_DIR)
-    usable = [m for m in models if m.available]
     st.subheader("Model")
     if not models:
         st.warning(f"No trained model found in `{MODELS_DIR}`. Train one first, for example "
                    "`python train.py --model cnn --representation mel --processing original`. "
                    "The spectrograms below use the default log-mel settings.")
-    for m in models:
-        if not m.available:
-            st.warning(f"{m.name} cannot be used: {m.note}.")
     selected = None
-    if usable:
-        selected = st.selectbox("Trained model", usable, format_func=lambda m: m.label)
+    if models:
+        selected = st.selectbox("Trained model", models, format_func=lambda m: m.label)
         st.caption(f"Model file: `{selected.path.name}`. Its spectrogram and processing settings are applied below.")
 
     if selected is not None:

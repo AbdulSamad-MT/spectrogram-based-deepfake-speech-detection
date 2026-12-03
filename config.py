@@ -74,14 +74,12 @@ class ProcessingConfig:
 
 @dataclass
 class TrainConfig:
-    arch: str = "cnn"  # "cnn" or "resnet18"
     epochs: int = 30
     batch_size: int = 32
     learning_rate: float = 1e-3
     weight_decay: float = 1e-4
     dropout: float = 0.3
     patience: int = 5
-    balance: str = "weights"  # "weights" or "sampler"
     time_mask: int = 40
     freq_mask: int = 16
     num_masks: int = 2
@@ -89,7 +87,6 @@ class TrainConfig:
     max_train_per_class: int | None = None
     max_dev_per_class: int | None = None
     seed: int = SEED
-    pretrained: bool = False
 
 
 def to_dict(cfg) -> dict:
